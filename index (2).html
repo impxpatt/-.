@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>เกมงู 🐍 — Snake Game (HTML)</title>
+  <style>
+    :root{
+      --bg:#FFF7F9; --panel:#ffffff; --accent:#6C5CE7; --accent2:#FF6B6B; --muted:#6b7280; --shadow:rgba(11,14,31,0.08);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--bg),#fff);font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial;color:#111}
+    .wrap{width:100%;max-width:920px;padding:20px}
+    .card{background:var(--panel);border-radius:16px;padding:18px;box-shadow:0 10px 30px var(--shadow)}
+    header{display:flex;align-items:center;gap:12px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+    .game-area{display:flex;gap:18px;margin-top:14px}
+    .left{flex:1;display:flex;flex-direction:column;align-items:center}
+    canvas{background:linear-gradient(180deg,#f6f9ff,#ffffff);border-radius:12px;border:2px solid rgba(0,0,0,0.04);box-shadow:0 8px 20px rgba(17,24,39,0.04)}
+
+    .right{width:260px}
+    .panel{background:#fff;border-radius:12px;padding:12px;box-shadow:0 6px 16px rgba(12,16,24,0.04);margin-bottom:12px}
+    .stat{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+    .small{font-size:13px;color:var(--muted)}
+    .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    button{border:0;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:700}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff}
+    .btn-ghost{background:#fff;border:1px solid rgba(0,0,0,0.06)}
+
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+    .hint{font-size:13px;color:var(--muted)}
+
+    /* mobile touch pad */
+    .touchpad{display:none;margin-top:12px}
+    .touchpad .row{display:flex;gap:8px}
+    .touch-btn{width:64px;height:64px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid rgba(0,0,0,0.06);font-weight:800}
+
+    @media(max-width:900px){.game-area{flex-direction:column}.right{width:100%}.touchpad{display:block}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div style="font-size:28px">🐍</div>
+        <div>
+          <h1>เกมงู — Snake Game</h1>
+          <p class="lead">เล่นได้ทันทีในหน้าจอนี้ ใช้ลูกศรหรือ WASD / ปัดบนมือถือ</p>
+        </div>
+      </header>
+
+      <div class="game-area">
+        <div class="left">
+          <canvas id="game" width="720" height="720"></canvas>
+          <div class="hint" style="margin-top:10px">กฎ: กินจุดเพื่อเพิ่มความยาว หลีกเลี่ยงการชนตัวเองหรือชนกำแพง (ปรับโหมดได้)</div>
+          <div class="touchpad" id="touchpad">
+            <div class="row" style="justify-content:center;margin-bottom:8px">
+              <div class="touch-btn" data-dir="up">↑</div>
+            </div>
+            <div class="row" style="justify-content:center">
+              <div class="touch-btn" data-dir="left">←</div>
+              <div style="width:8px"></div>
+              <div class="touch-btn" data-dir="right">→</div>
+            </div>
+            <div class="row" style="justify-content:center;margin-top:8px">
+              <div class="touch-btn" data-dir="down">↓</div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="right">
+          <div class="panel">
+            <div class="stat"><span>คะแนน</span><span id="score">0</span></div>
+            <div style="height:8px"></div>
+            <div class="stat small"><span>สูงสุด (local)</span><span id="high">0</span></div>
+            <div style="height:8px"></div>
+            <div class="small">โหมด</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn-ghost" id="modeWall">Wall</button>
+              <button class="btn-ghost" id="modeWrap">Wrap</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="small">ความเร็ว</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn-ghost" id="speedSlow">ช้า</button>
+              <button class="btn-ghost" id="speedNormal">ปกติ</button>
+              <button class="btn-ghost" id="speedFast">เร็ว</button>
+            </div>
+            <div style="height:10px"></div>
+            <div class="controls">
+              <button class="btn-primary" id="start">เริ่ม</button>
+              <button class="btn-ghost" id="pause">หยุดชั่วคราว</button>
+              <button class="btn-ghost" id="restart">รีสตาร์ท</button>
+              <button class="btn-ghost" id="download">ดาวน์โหลดไฟล์</button>
+            </div>
+          </div>
+
+          <div class="panel small">
+            <div style="font-weight:700;margin-bottom:6px">คำแนะนำการเล่น</div>
+            - บนคีย์บอร์ด: ใช้ลูกศรหรือ WASD
+            <br>- บนมือถือ: ปัดหรือใช้ปุ่มสัมผัส
+            <br>- Wall = ชนกำแพงแพ้ / Wrap = พ้นขอบจะออกอีกฝั่ง
+          </div>
+
+        </aside>
+      </div>
+
+      <div class="footer">
+        <div class="small">สร้างโดย: SnakeGen • โทนสีสดใส 🟣🟥</div>
+        <div class="small">บันทึกคะแนนไว้ใน localStorage</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // เกมงู — implementation
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const highEl = document.getElementById('high');
+    const startBtn = document.getElementById('start');
+    const pauseBtn = document.getElementById('pause');
+    const restartBtn = document.getElementById('restart');
+    const downloadBtn = document.getElementById('download');
+    const modeWallBtn = document.getElementById('modeWall');
+    const modeWrapBtn = document.getElementById('modeWrap');
+    const speedSlow = document.getElementById('speedSlow');
+    const speedNormal = document.getElementById('speedNormal');
+    const speedFast = document.getElementById('speedFast');
+
+    const touchpad = document.getElementById('touchpad');
+
+    // grid settings
+    let gridCount = 24; // 24x24
+    let cellSize = Math.floor(canvas.width / gridCount);
+
+    // state
+    let snake = [{x:12,y:12}];
+    let dir = {x:0,y:0};
+    let nextDir = {x:0,y:0};
+    let food = {x:5,y:5};
+    let score = 0;
+    let high = parseInt(localStorage.getItem('snake_high') || '0',10);
+    let running = false;
+    let gameMode = 'wall'; // 'wall' or 'wrap'
+    let speed = 8; // cells per second
+
+    highEl.textContent = high;
+
+    function reset(){
+      snake = [{x:Math.floor(gridCount/2), y:Math.floor(gridCount/2)}];
+      dir = {x:0,y:0}; nextDir = {x:0,y:0};
+      placeFood();
+      score = 0; scoreEl.textContent = score;
+      running = false;
+    }
+
+    function placeFood(){
+      while(true){
+        food.x = Math.floor(Math.random() * gridCount);
+        food.y = Math.floor(Math.random() * gridCount);
+        // ensure not on snake
+        if(!snake.some(s=>s.x===food.x && s.y===food.y)) break;
+      }
+    }
+
+    reset();
+
+    // input
+    window.addEventListener('keydown', (e)=>{
+      const key = e.key;
+      if(key === 'ArrowUp' || key === 'w' || key === 'W') setDir(0,-1);
+      if(key === 'ArrowDown' || key === 's' || key === 'S') setDir(0,1);
+      if(key === 'ArrowLeft' || key === 'a' || key === 'A') setDir(-1,0);
+      if(key === 'ArrowRight' || key === 'd' || key === 'D') setDir(1,0);
+      if(key === ' '){ togglePause(); }
+    });
+
+    function setDir(x,y){
+      // prevent reversing
+      if((x === -dir.x && y === -dir.y) || (x === dir.x && y === dir.y)) return;
+      nextDir = {x,y};
+    }
+
+    // touch controls (swipe)
+    let touchStart = null;
+    canvas.addEventListener('touchstart', e=>{ touchStart = e.touches[0]; });
+    canvas.addEventListener('touchmove', e=>{ e.preventDefault(); });
+    canvas.addEventListener('touchend', e=>{
+      if(!touchStart) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStart.clientX;
+      const dy = t.clientY - touchStart.clientY;
+      if(Math.abs(dx) > Math.abs(dy)){
+        if(dx > 20) setDir(1,0); else if(dx < -20) setDir(-1,0);
+      } else {
+        if(dy > 20) setDir(0,1); else if(dy < -20) setDir(0,-1);
+      }
+      touchStart = null;
+    });
+
+    // touchpad buttons
+    document.querySelectorAll('.touch-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const d = btn.dataset.dir;
+        if(d==='up') setDir(0,-1);
+        if(d==='down') setDir(0,1);
+        if(d==='left') setDir(-1,0);
+        if(d==='right') setDir(1,0);
+      });
+    });
+
+    // UI buttons
+    startBtn.addEventListener('click', ()=>{ running = true; lastTime = 0; });
+    pauseBtn.addEventListener('click', togglePause);
+    restartBtn.addEventListener('click', ()=>{ reset(); running=true; lastTime=0; });
+    modeWallBtn.addEventListener('click', ()=>{ gameMode='wall'; modeWallBtn.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; modeWallBtn.style.color='#fff'; modeWrapBtn.style.background=''; modeWrapBtn.style.color=''; });
+    modeWrapBtn.addEventListener('click', ()=>{ gameMode='wrap'; modeWrapBtn.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; modeWrapBtn.style.color='#fff'; modeWallBtn.style.background=''; modeWallBtn.style.color=''; });
+    speedSlow.addEventListener('click', ()=>{ speed=5; speedSlow.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; speedSlow.style.color='#fff'; speedNormal.style.background=''; speedFast.style.background=''; });
+    speedNormal.addEventListener('click', ()=>{ speed=8; speedNormal.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; speedNormal.style.color='#fff'; speedSlow.style.background=''; speedFast.style.background=''; });
+    speedFast.addEventListener('click', ()=>{ speed=12; speedFast.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; speedFast.style.color='#fff'; speedSlow.style.background=''; speedNormal.style.background=''; });
+
+    // download current HTML
+    downloadBtn.addEventListener('click', ()=>{
+      const blob = new Blob([document.documentElement.outerHTML], {type: 'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'snake-game.html'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    function togglePause(){ running = !running; pauseBtn.textContent = running ? 'หยุดชั่วคราว' : 'เล่นต่อ'; }
+
+    // game loop
+    let lastTime = 0;
+    let acc = 0;
+    function loop(ts){
+      if(!lastTime) lastTime = ts;
+      const delta = (ts - lastTime) / 1000; // seconds
+      lastTime = ts;
+      if(running){
+        acc += delta;
+        const step = 1 / speed; // seconds per cell
+        while(acc >= step){
+          acc -= step;
+          update();
+        }
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    function update(){
+      // apply nextDir
+      if(nextDir.x !== 0 || nextDir.y !== 0){ dir = nextDir; }
+      if(dir.x === 0 && dir.y === 0) return; // not moving
+
+      const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+      // wrap or wall
+      if(gameMode === 'wrap'){
+        if(head.x < 0) head.x = gridCount - 1;
+        if(head.x >= gridCount) head.x = 0;
+        if(head.y < 0) head.y = gridCount - 1;
+        if(head.y >= gridCount) head.y = 0;
+      } else {
+        if(head.x < 0 || head.x >= gridCount || head.y < 0 || head.y >= gridCount){
+          // game over
+          running = false; flashGameOver(); return;
+        }
+      }
+
+      // check self collision
+      if(snake.some(s => s.x === head.x && s.y === head.y)){
+        running = false; flashGameOver(); return;
+      }
+
+      snake.unshift(head);
+
+      // eat food
+      if(head.x === food.x && head.y === food.y){
+        score += 10; scoreEl.textContent = score;
+        if(score > high){ high = score; localStorage.setItem('snake_high', high); highEl.textContent = high; }
+        placeFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function flashGameOver(){
+      // simple flash effect
+      ctx.save(); ctx.fillStyle='rgba(255,0,0,0.08)'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.restore();
+      // show alert small
+      setTimeout(()=>{
+        if(confirm('เกมจบ! คะแนนของคุณ: ' + score + '\nเล่นอีกครั้ง?')){
+          reset(); running = true; lastTime = 0;
+        } else {
+          // keep values
+        }
+      },80);
+    }
+
+    function draw(){
+      // scale sizes
+      cellSize = Math.floor(canvas.width / gridCount);
+      // clear
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+      // background grid subtle
+      ctx.fillStyle = '#f8fbff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      // draw food
+      drawCell(food.x, food.y, true);
+
+      // draw snake
+      for(let i=0;i<snake.length;i++){
+        const s = snake[i];
+        const t = i===0 ? 0.9 : 0.6 - i*(0.02);
+        drawCell(s.x, s.y, false, t, i===0);
+      }
+
+      // border
+      ctx.strokeStyle = 'rgba(0,0,0,0.04)'; ctx.lineWidth=2; ctx.strokeRect(0,0,cellSize*gridCount,cellSize*gridCount);
+    }
+
+    function drawCell(x,y,isFood=false,alpha=1,isHead=false){
+      const px = x * cellSize;
+      const py = y * cellSize;
+      const pad = Math.max(1, Math.floor(cellSize*0.08));
+      if(isFood){
+        // draw circle with gradient
+        const cx = px + cellSize/2; const cy = py + cellSize/2; const r = cellSize*0.35;
+        const g = ctx.createRadialGradient(cx,cy,r*0.2,cx,cy,r);
+        g.addColorStop(0,'#FF7EB6'); g.addColorStop(1,'#FF6B6B');
+        ctx.beginPath(); ctx.fillStyle = g; ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+        // little sparkle
+        ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(cx - r*0.3, cy - r*0.35, r*0.12,0,Math.PI*2); ctx.fill();
+        return;
+      }
+      // snake body rounded rect
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const radius = Math.max(4, Math.floor(cellSize*0.18));
+      const rectW = cellSize - pad*2; const rectH = cellSize - pad*2;
+      const rx = px + pad; const ry = py + pad;
+      // color gradient per index
+      const grad = ctx.createLinearGradient(rx,ry,rx+rectW,ry+rectH);
+      grad.addColorStop(0, isHead ? '#6C5CE7' : '#7E7BFF');
+      grad.addColorStop(1, isHead ? '#A29BFE' : '#BDB8FF');
+      ctx.fillStyle = grad;
+      roundRect(ctx, rx, ry, rectW, rectH, radius, true, false);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill, stroke){
+      if(typeof r === 'undefined') r = 5;
+      ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y,   x+w, y+h, r); ctx.arcTo(x+w, y+h, x,   y+h, r); ctx.arcTo(x,   y+h, x,   y,   r); ctx.arcTo(x,   y,   x+w, y,   r); ctx.closePath();
+      if(fill) ctx.fill(); if(stroke) ctx.stroke();
+    }
+
+    // resize canvas to fit container while keeping square
+    function resizeCanvas(){
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.min(rect.width, window.innerHeight * 0.6, 720);
+      canvas.width = size; canvas.height = size;
+    }
+    window.addEventListener('resize', ()=>{ resizeCanvas(); draw(); });
+    resizeCanvas();
+
+    // initialize UI defaults
+    modeWallBtn.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; modeWallBtn.style.color='#fff';
+    speedNormal.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; speedNormal.style.color='#fff';
+
+    // start hint: allow clicking canvas to start moving right
+    canvas.addEventListener('click', ()=>{ if(!running) { running = true; lastTime = 0; setDir(1,0); } });
+
+  </script>
+</body>
+</html>
